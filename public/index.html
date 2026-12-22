@@ -50,19 +50,19 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            table-layout: fixed;   /* ← KUNCI: kolom tidak dihitung ulang */
+            table-layout: fixed;
         }
 
         thead { background: #1a1a1a; }
 
         th {
-            padding: 10px 12px;
+            padding: 10px 8px;
             text-align: left;
             color: #00d4ff;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 1px;
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             border-bottom: 2px solid #333;
             white-space: nowrap;
             overflow: hidden;
@@ -70,12 +70,12 @@
         }
 
         td {
-            padding: 10px 12px;
+            padding: 10px 8px;
             border-bottom: 1px solid #222;
             color: #ccc;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             vertical-align: middle;
-            overflow: hidden;      /* default: aman dari overflow */
+            overflow: hidden;
         }
 
         tr:last-child td { border-bottom: none; }
@@ -84,7 +84,7 @@
         /* === URL & Raw: ellipsis === */
         .url-cell {
             color: #00d4ff;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -101,24 +101,27 @@
 
         .raw-cell {
             color: #00ff41;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        /* === Kolom lain: full, tanpa ellipsis === */
+        /* === Kolom lain: full, boleh wrap === */
         .timestamp-cell {
             color: #ffaa00;
             font-weight: bold;
-            font-size: 0.75rem;
-            white-space: nowrap;
+            font-size: 0.65rem;
+            line-height: 1.3;
+            white-space: normal;
+            word-break: break-word;
         }
         .timestamp-cell.blue { color: #00d4ff; }
+
         .pid-value {
             color: #00ff41;
             font-weight: bold;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             white-space: nowrap;
         }
         .pid-value.dead { color: #ff4444; }
@@ -126,7 +129,7 @@
         /* === Badge tanpa kotak === */
         .badge {
             display: inline;
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             font-weight: bold;
             letter-spacing: 0.5px;
         }
@@ -152,7 +155,7 @@
             min-width: 28px;
             color: #00ff41;
             font-weight: bold;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
         }
         .countdown-value.warn   { color: #ffaa00; }
         .countdown-value.danger { color: #ff4444; }
@@ -190,10 +193,9 @@
 
         @media (max-width: 768px) {
             h1 { font-size: 1.2rem; }
-            th, td { padding: 8px 10px; font-size: 0.7rem; }
-            .url-cell, .raw-cell { font-size: 0.65rem; }
+            th, td { padding: 8px 6px; font-size: 0.65rem; }
+            .url-cell, .raw-cell { font-size: 0.6rem; }
             .summary-value { font-size: 1.2rem; }
-            /* Di mobile, table-layout auto biar tetap readable */
             table { table-layout: auto; }
             colgroup { display: none; }
         }
@@ -227,16 +229,16 @@
             <table>
                 <colgroup>
                     <col style="width: 6%;">   <!-- Status -->
-                    <col style="width: 16%;">  <!-- URL Target -->
+                    <col style="width: 15%;">  <!-- URL Target -->
                     <col style="width: 13%;">  <!-- Raw Data -->
-                    <col style="width: 11%;">  <!-- Last Modified -->
+                    <col style="width: 12%;">  <!-- Last Modified -->
                     <col style="width: 7%;">   <!-- Guardian -->
-                    <col style="width: 9%;">   <!-- Master Daemon -->
+                    <col style="width: 8%;">   <!-- Master Daemon -->
                     <col style="width: 7%;">   <!-- Runner -->
                     <col style="width: 7%;">   <!-- Watchdog -->
-                    <col style="width: 9%;">   <!-- Reason -->
+                    <col style="width: 8%;">   <!-- Reason -->
                     <col style="width: 11%;">  <!-- Last Check -->
-                    <col style="width: 8%;">   <!-- Next Refresh -->
+                    <col style="width: 6%;">   <!-- Next Refresh -->
                 </colgroup>
                 <thead>
                     <tr>
@@ -272,10 +274,8 @@
         const AUTO_REFRESH = 10;
         let currentFilter = 'all';
         let knownUrls = new Set();
-
         const targetState = new Map();
 
-        // ---------- Helpers ----------
         function esc(s) {
             return String(s ?? '')
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -293,10 +293,6 @@
             }).formatToParts(d);
             const get = (t) => parts.find(p => p.type === t)?.value || '';
             return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')} WIB`;
-        }
-
-        function nowWib() {
-            return fmtTs(Math.floor(Date.now() / 1000));
         }
 
         function showErrorBanner(msg) {
@@ -322,7 +318,6 @@
             document.getElementById('sum-dead').textContent   = dead;
         }
 
-        // ---------- Render SATU row ----------
         function renderRow(url, isNew = false) {
             const st = targetState.get(url);
             const newBadge = isNew ? `<br><span class="badge new">NEW</span>` : '';
@@ -359,7 +354,8 @@
             const procList = r.processes || [];
             const pidCells = procList.map(p => {
                 const s = r.status[p.key];
-                return `<td title="PID: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
+                // Hanya angka PID tanpa prefix "PID: "
+                return `<td title="${p.label}: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">${s.pid || '—'}</span></td>`;
             }).join('');
 
             const now = Date.now();
@@ -398,7 +394,6 @@
             </tr>`;
         }
 
-        // ---------- Render SEMUA ----------
         function renderAllRows() {
             const tbody = document.getElementById('tbody');
             const urls = [...targetState.keys()];
@@ -415,7 +410,6 @@
             applyFilter();
         }
 
-        // ---------- Update SATU row ----------
         function updateRow(url) {
             let tr = null;
             document.querySelectorAll('.target-row').forEach(r => {
@@ -429,7 +423,6 @@
             applyFilter();
         }
 
-        // ---------- Append row BARU ----------
         function appendNewRow(url) {
             const tbody = document.getElementById('tbody');
             const placeholder = tbody.querySelector('tr td[colspan="11"]');
@@ -448,7 +441,6 @@
             }, 5000);
         }
 
-        // ---------- Countdown ticker ----------
         function tickCountdowns() {
             const now = Date.now();
             document.querySelectorAll('.countdown-cell').forEach(cell => {
@@ -483,7 +475,6 @@
             });
         }
 
-        // ---------- Filter ----------
         function setFilter(mode) {
             currentFilter = mode;
             document.querySelectorAll('.summary-item').forEach(el => el.classList.remove('active-filter'));
@@ -503,7 +494,6 @@
             });
         }
 
-        // ---------- Fetch 1 target ----------
         async function fetchTarget(url) {
             const st = targetState.get(url);
             if (!st) return;
@@ -531,7 +521,6 @@
             }
         }
 
-        // ---------- Loop per-target ----------
         function startTargetLoop(url) {
             fetchTarget(url);
             const timer = setInterval(() => {
@@ -541,7 +530,6 @@
             if (st) st.timer = timer;
         }
 
-        // ---------- Poll list target ----------
         async function pollTargetList() {
             try {
                 const res = await fetch('/api/targets', { cache: 'no-store' });
@@ -593,7 +581,6 @@
             }
         }
 
-        // ---------- Init ----------
         async function init() {
             try {
                 const res = await fetch('/api/targets', { cache: 'no-store' });
