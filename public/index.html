@@ -56,24 +56,23 @@
         thead { background: #1a1a1a; }
 
         th {
-            padding: 10px 8px;
+            padding: 10px 6px;
             text-align: left;
             color: #00d4ff;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
             font-size: 0.65rem;
             border-bottom: 2px solid #333;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            line-height: 1.2;
         }
 
         td {
-            padding: 10px 8px;
+            padding: 10px 6px;
             border-bottom: 1px solid #222;
             color: #ccc;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             vertical-align: middle;
             overflow: hidden;
         }
@@ -107,7 +106,15 @@
             white-space: nowrap;
         }
 
-        /* === Kolom lain: full, boleh wrap === */
+        /* === Reason: full, tidak ellipsis === */
+        .reason-cell {
+            color: #00ff41;
+            font-size: 0.7rem;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        /* === Kolom lain: full === */
         .timestamp-cell {
             color: #ffaa00;
             font-weight: bold;
@@ -121,7 +128,7 @@
         .pid-value {
             color: #00ff41;
             font-weight: bold;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             white-space: nowrap;
         }
         .pid-value.dead { color: #ff4444; }
@@ -155,7 +162,7 @@
             min-width: 28px;
             color: #00ff41;
             font-weight: bold;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
         }
         .countdown-value.warn   { color: #ffaa00; }
         .countdown-value.danger { color: #ff4444; }
@@ -193,8 +200,8 @@
 
         @media (max-width: 768px) {
             h1 { font-size: 1.2rem; }
-            th, td { padding: 8px 6px; font-size: 0.65rem; }
-            .url-cell, .raw-cell { font-size: 0.6rem; }
+            th, td { padding: 8px 5px; font-size: 0.65rem; }
+            .url-cell, .raw-cell, .reason-cell { font-size: 0.6rem; }
             .summary-value { font-size: 1.2rem; }
             table { table-layout: auto; }
             colgroup { display: none; }
@@ -228,17 +235,17 @@
         <div class="data-table">
             <table>
                 <colgroup>
-                    <col style="width: 6%;">   <!-- Status -->
-                    <col style="width: 15%;">  <!-- URL Target -->
-                    <col style="width: 13%;">  <!-- Raw Data -->
-                    <col style="width: 12%;">  <!-- Last Modified -->
-                    <col style="width: 7%;">   <!-- Guardian -->
-                    <col style="width: 8%;">   <!-- Master Daemon -->
-                    <col style="width: 7%;">   <!-- Runner -->
-                    <col style="width: 7%;">   <!-- Watchdog -->
-                    <col style="width: 8%;">   <!-- Reason -->
-                    <col style="width: 11%;">  <!-- Last Check -->
-                    <col style="width: 6%;">   <!-- Next Refresh -->
+                    <col style="width: 5.5%;">  <!-- Status -->
+                    <col style="width: 13.5%;"> <!-- URL Target -->
+                    <col style="width: 12%;">   <!-- Raw Data -->
+                    <col style="width: 12.5%;"> <!-- Last Modified -->
+                    <col style="width: 6.5%;">  <!-- Guardian -->
+                    <col style="width: 7.5%;">  <!-- Master Daemon -->
+                    <col style="width: 6.5%;">  <!-- Runner -->
+                    <col style="width: 6.5%;">  <!-- Watchdog -->
+                    <col style="width: 7.5%;">  <!-- Reason -->
+                    <col style="width: 12.5%;"> <!-- Last Check -->
+                    <col style="width: 9.5%;">  <!-- Next Refresh -->
                 </colgroup>
                 <thead>
                     <tr>
@@ -252,7 +259,7 @@
                         <th>Watchdog</th>
                         <th>Reason</th>
                         <th>Last Check</th>
-                        <th>Next Refresh</th>
+                        <th>Next<br>Refresh</th>
                     </tr>
                 </thead>
                 <tbody id="tbody">
@@ -330,7 +337,7 @@
                     <td class="raw-cell">—</td>
                     <td class="timestamp-cell">—</td>
                     <td colspan="4" style="text-align:center; color:#888;">Fetching...</td>
-                    <td class="raw-cell">—</td>
+                    <td class="reason-cell">—</td>
                     <td class="timestamp-cell blue">—</td>
                     <td class="countdown-cell" data-url="${esc(url)}">
                         <div class="countdown-wrap">
@@ -354,7 +361,6 @@
             const procList = r.processes || [];
             const pidCells = procList.map(p => {
                 const s = r.status[p.key];
-                // Hanya angka PID tanpa prefix "PID: "
                 return `<td title="${p.label}: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">${s.pid || '—'}</span></td>`;
             }).join('');
 
@@ -381,7 +387,7 @@
                 <td class="raw-cell" title="${esc(r.raw)}">${esc(r.raw)}</td>
                 <td class="timestamp-cell" title="${fmtTs(r.lastModifiedTs)}">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
                 ${pidCells}
-                <td class="raw-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
+                <td class="reason-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
                 <td class="timestamp-cell blue" title="${esc(r.lastCheck)}">${esc(r.lastCheck)}</td>
                 <td class="countdown-cell" data-url="${esc(url)}">
                     <div class="countdown-wrap">
