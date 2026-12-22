@@ -83,7 +83,6 @@
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
 
-        /* === Lebar kolom proporsional (%) === */
         th:nth-child(1),  td:nth-child(1)  { width: 6%;  }
         th:nth-child(2),  td:nth-child(2)  { width: 16%; }
         th:nth-child(3),  td:nth-child(3)  { width: 13%; }
@@ -133,8 +132,8 @@
         .badge.dead   { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid #ff4444; }
         .badge.proxy  { background: rgba(0,212,255,0.15); color: #00d4ff; border: 1px solid #00d4ff; }
         .badge.stale  { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid #ffaa00; }
+        .badge.new    { background: rgba(0,212,255,0.25); color: #00d4ff; border: 1px solid #00d4ff; animation: pulse 0.6s ease; }
 
-        /* === Countdown cell === */
         .countdown-cell {
             text-align: center;
             vertical-align: middle;
@@ -219,7 +218,7 @@
     <div class="container">
         <div class="header">
             <h1>C2 DASHBOARD</h1>
-            <div class="subtitle" id="subtitle">Auto-refresh every 10 seconds</div>
+            <div class="subtitle" id="subtitle">Auto-refresh every 10 seconds (per target)</div>
         </div>
 
         <div id="error-banner" class="error-box hidden"></div>
@@ -267,18 +266,18 @@
         </div>
 
         <div class="refresh-info">
-            <p id="footer-info">Auto-refresh every 10 seconds</p>
+            <p id="footer-info">Auto-refresh every 10 seconds · per target</p>
         </div>
     </div>
 
     <script>
         const AUTO_REFRESH = 10; // detik
         let currentFilter = 'all';
-        let autoTimer = null;
-        let countdownTimer = null;
-        let lastDataJson = null;
+        let knownUrls = new Set(); // track URL yang sudah ada di tabel
 
-        const targetCountdowns = new Map();
+        // Per-target state:
+        // url -> { data, nextRefreshAt, error, timer, processes, lastCheck }
+        const targetState = new Map();
 
         // ---------- Helpers ----------
         function esc(s) {
@@ -304,7 +303,6 @@
             return fmtTs(Math.floor(Date.now() / 1000));
         }
 
-        // ---------- Error banner ----------
         function showErrorBanner(msg) {
             const el = document.getElementById('error-banner');
             el.innerHTML = `<strong>${esc(msg)}</strong>`;
@@ -315,99 +313,166 @@
             document.getElementById('error-banner').classList.add('hidden');
         }
 
-        // ---------- Summary ----------
-        function updateSummary(summary) {
-            document.getElementById('sum-total').textContent  = summary.total;
-            document.getElementById('sum-active').textContent = summary.active;
-            document.getElementById('sum-dead').textContent   = summary.dead;
+        function updateSummary() {
+            let total = targetState.size;
+            let active = 0;
+            let dead = 0;
+            targetState.forEach(st => {
+                if (st.data && st.data.targetActive) active++;
+                else dead++;
+            });
+            document.getElementById('sum-total').textContent  = total;
+            document.getElementById('sum-active').textContent = active;
+            document.getElementById('sum-dead').textContent   = dead;
         }
 
-        // ---------- Render tbody ----------
-        function renderTbody(data) {
-            const { targets, processes } = data;
-            const tbody = document.getElementById('tbody');
+        // ---------- Render SATU row ----------
+        function renderRow(url, isNew = false) {
+            const st = targetState.get(url);
+            const newBadge = isNew ? `<br><span class="badge new">NEW</span>` : '';
 
-            if (!targets || targets.length === 0) {
+            // Placeholder — belum pernah fetch
+            if (!st || !st.data) {
+                return `
+                <tr class="target-row" data-status="dead" data-url="${esc(url)}">
+                    <td><span class="badge dead">LOADING</span>${newBadge}</td>
+                    <td class="url-cell" title="${esc(url)}"><a href="${esc(url)}" target="_blank">${esc(url)}</a></td>
+                    <td class="raw-cell">—</td>
+                    <td class="timestamp-cell">—</td>
+                    <td colspan="4" style="text-align:center; color:#888;">Fetching...</td>
+                    <td class="raw-cell">—</td>
+                    <td class="timestamp-cell blue">—</td>
+                    <td class="countdown-cell" data-url="${esc(url)}">
+                        <div class="countdown-wrap">
+                            <span class="countdown-value" id="cd-${encodeURIComponent(url)}">${AUTO_REFRESH}s</span>
+                            <div class="countdown-bar">
+                                <div class="countdown-bar-fill" id="bar-${encodeURIComponent(url)}" style="width:100%"></div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+            }
+
+            const r = st.data;
+            const badge = r.targetActive
+                ? `<span class="badge active">ACTIVE</span>`
+                : `<span class="badge dead">DEACTIVE</span>`;
+
+            const proxyBadge = r.viaProxy ? `<br><span class="badge proxy">PROXY</span>` : '';
+            const staleBadge = r.isStale ? `<br><span class="badge stale">STALE</span>` : '';
+
+            const procList = r.processes || [];
+            const pidCells = procList.map(p => {
+                const s = r.status[p.key];
+                return `<td title="PID: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
+            }).join('');
+
+            const now = Date.now();
+            let remaining = AUTO_REFRESH;
+            let pct = 100;
+            if (st.nextRefreshAt) {
+                remaining = Math.max(0, Math.ceil((st.nextRefreshAt - now) / 1000));
+                const diff = st.nextRefreshAt - now;
+                pct = Math.max(0, Math.min(100, (diff / (AUTO_REFRESH * 1000)) * 100));
+            }
+
+            let barClass = '';
+            if (remaining <= 2) barClass = 'danger';
+            else if (remaining <= 5) barClass = 'warn';
+
+            return `
+            <tr class="target-row" data-status="${r.targetActive ? 'active' : 'dead'}" data-url="${esc(url)}">
+                <td>${badge}${newBadge}</td>
+                <td class="url-cell" title="${esc(url)}">
+                    <a href="${esc(url)}" target="_blank">${esc(url)}</a>
+                    ${proxyBadge}
+                </td>
+                <td class="raw-cell" title="${esc(r.raw)}">${esc(r.raw)}</td>
+                <td class="timestamp-cell" title="${fmtTs(r.lastModifiedTs)}">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
+                ${pidCells}
+                <td class="raw-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
+                <td class="timestamp-cell blue" title="${esc(r.lastCheck)}">${esc(r.lastCheck)}</td>
+                <td class="countdown-cell" data-url="${esc(url)}">
+                    <div class="countdown-wrap">
+                        <span class="countdown-value ${barClass}" id="cd-${encodeURIComponent(url)}">${remaining}s</span>
+                        <div class="countdown-bar">
+                            <div class="countdown-bar-fill ${barClass}" id="bar-${encodeURIComponent(url)}" style="width:${pct}%"></div>
+                        </div>
+                    </div>
+                </td>
+            </tr>`;
+        }
+
+        // ---------- Render SEMUA rows ----------
+        function renderAllRows() {
+            const tbody = document.getElementById('tbody');
+            const urls = [...targetState.keys()];
+            if (urls.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="11" style="text-align:center; color:#888; padding:30px;">
                             No targets found
                         </td>
-                    </tr>
-                `;
+                    </tr>`;
                 return;
             }
-
-            const now = Date.now();
-            const rows = targets.map(r => {
-                const badge = r.targetActive
-                    ? `<span class="badge active">ACTIVE</span>`
-                    : `<span class="badge dead">DEACTIVE</span>`;
-
-                const proxyBadge = r.viaProxy ? `<br><span class="badge proxy">PROXY</span>` : '';
-                const staleBadge = r.isStale ? `<br><span class="badge stale">STALE</span>` : '';
-
-                const pidCells = processes.map(p => {
-                    const s = r.status[p.key];
-                    return `<td title="PID: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
-                }).join('');
-
-                const cd = targetCountdowns.get(r.url);
-                let remaining = AUTO_REFRESH;
-                let pct = 100;
-                if (cd) {
-                    remaining = Math.max(0, Math.ceil((cd.nextRefreshAt - now) / 1000));
-                    const diff = cd.nextRefreshAt - now;
-                    pct = Math.max(0, Math.min(100, (diff / (AUTO_REFRESH * 1000)) * 100));
-                }
-
-                let barClass = '';
-                if (remaining <= 2) barClass = 'danger';
-                else if (remaining <= 5) barClass = 'warn';
-
-                return `
-                <tr class="target-row" data-status="${r.targetActive ? 'active' : 'dead'}" data-url="${esc(r.url)}">
-                    <td>${badge}</td>
-                    <td class="url-cell" title="${esc(r.url)}">
-                        <a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a>
-                        ${proxyBadge}
-                    </td>
-                    <td class="raw-cell" title="${esc(r.raw)}">${esc(r.raw)}</td>
-                    <td class="timestamp-cell" title="${fmtTs(r.lastModifiedTs)}">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
-                    ${pidCells}
-                    <td class="raw-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
-                    <td class="timestamp-cell blue" title="${esc(data.lastCheck)}">${esc(data.lastCheck)}</td>
-                    <td class="countdown-cell" data-url="${esc(r.url)}">
-                        <div class="countdown-wrap">
-                            <span class="countdown-value ${barClass}" id="cd-${encodeURIComponent(r.url)}">${remaining}s</span>
-                            <div class="countdown-bar">
-                                <div class="countdown-bar-fill ${barClass}" id="bar-${encodeURIComponent(r.url)}" style="width:${pct}%"></div>
-                            </div>
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
-
-            tbody.innerHTML = rows;
+            tbody.innerHTML = urls.map(url => renderRow(url)).join('');
             applyFilter();
         }
 
-        // ---------- Countdown ticker ----------
+        // ---------- Update SATU row ----------
+        function updateRow(url) {
+            let tr = null;
+            document.querySelectorAll('.target-row').forEach(r => {
+                if (r.getAttribute('data-url') === url) tr = r;
+            });
+
+            if (!tr) {
+                renderAllRows();
+                return;
+            }
+            tr.outerHTML = renderRow(url);
+            applyFilter();
+        }
+
+        // ---------- Append row BARU (untuk target baru) ----------
+        function appendNewRow(url) {
+            const tbody = document.getElementById('tbody');
+            // Hapus placeholder "No targets found" kalau ada
+            const placeholder = tbody.querySelector('tr td[colspan="11"]');
+            if (placeholder) {
+                tbody.innerHTML = '';
+            }
+            // Append row baru dengan badge NEW
+            const wrapper = document.createElement('tbody');
+            wrapper.innerHTML = renderRow(url, true);
+            const newTr = wrapper.querySelector('tr');
+            if (newTr) {
+                tbody.appendChild(newTr);
+                applyFilter();
+            }
+            // Hilangkan badge NEW setelah 5 detik
+            setTimeout(() => {
+                const badge = newTr ? newTr.querySelector('.badge.new') : null;
+                if (badge) badge.remove();
+            }, 5000);
+        }
+
+        // ---------- Countdown ticker (tiap 1 detik) ----------
         function tickCountdowns() {
             const now = Date.now();
             document.querySelectorAll('.countdown-cell').forEach(cell => {
                 const url = cell.getAttribute('data-url');
-                const cd = targetCountdowns.get(url);
+                const st = targetState.get(url);
 
                 const valueSpan = cell.querySelector('.countdown-value');
                 const barFill   = cell.querySelector('.countdown-bar-fill');
 
                 let remaining = AUTO_REFRESH;
                 let pct = 100;
-
-                if (cd) {
-                    remaining = Math.max(0, Math.ceil((cd.nextRefreshAt - now) / 1000));
-                    const diff = cd.nextRefreshAt - now;
+                if (st && st.nextRefreshAt) {
+                    remaining = Math.max(0, Math.ceil((st.nextRefreshAt - now) / 1000));
+                    const diff = st.nextRefreshAt - now;
                     pct = Math.max(0, Math.min(100, (diff / (AUTO_REFRESH * 1000)) * 100));
                 }
 
@@ -420,7 +485,6 @@
                     valueSpan.classList.remove('warn', 'danger');
                     if (barClass) valueSpan.classList.add(barClass);
                 }
-
                 if (barFill) {
                     barFill.style.width = pct + '%';
                     barFill.classList.remove('warn', 'danger');
@@ -449,10 +513,50 @@
             });
         }
 
-        // ---------- Load Data ----------
-        async function loadData() {
+        // ---------- Fetch 1 target ----------
+        async function fetchTarget(url) {
+            const st = targetState.get(url);
+            if (!st) return;
+
             try {
-                const res = await fetch('/api/data', { cache: 'no-store' });
+                const res = await fetch(`/api/target?url=${encodeURIComponent(url)}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                st.data = data;
+                st.nextRefreshAt = Date.now() + AUTO_REFRESH * 1000;
+                st.error = null;
+            } catch (e) {
+                st.error = e.message;
+                st.nextRefreshAt = Date.now() + AUTO_REFRESH * 1000;
+            }
+
+            updateRow(url);
+            updateSummary();
+
+            const span = document.getElementById(`cd-${encodeURIComponent(url)}`);
+            if (span) {
+                span.classList.add('updated');
+                setTimeout(() => span.classList.remove('updated'), 600);
+            }
+        }
+
+        // ---------- Loop per-target independen ----------
+        function startTargetLoop(url) {
+            fetchTarget(url);
+
+            const timer = setInterval(() => {
+                fetchTarget(url);
+            }, AUTO_REFRESH * 1000);
+
+            const st = targetState.get(url);
+            if (st) st.timer = timer;
+        }
+
+        // ---------- Poll list target (detect target baru) ----------
+        async function pollTargetList() {
+            try {
+                const res = await fetch('/api/targets', { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
 
@@ -462,52 +566,100 @@
                 }
                 hideErrorBanner();
 
-                const now = Date.now();
-                if (data.targets) {
-                    data.targets.forEach(t => {
-                        if (!targetCountdowns.has(t.url)) {
-                            targetCountdowns.set(t.url, { nextRefreshAt: now + AUTO_REFRESH * 1000 });
-                        } else {
-                            targetCountdowns.get(t.url).nextRefreshAt = now + AUTO_REFRESH * 1000;
-                        }
-                    });
-                }
+                const urls = data.targets || [];
 
-                const json = JSON.stringify(data);
-                if (json !== lastDataJson) {
-                    lastDataJson = json;
-                    updateSummary(data.summary);
-                    renderTbody(data);
-                }
+                // Cari URL baru (belum ada di knownUrls)
+                const newUrls = urls.filter(u => !knownUrls.has(u));
 
-                document.querySelectorAll('.countdown-value').forEach(span => {
-                    span.classList.add('updated');
-                    setTimeout(() => span.classList.remove('updated'), 600);
+                // Tambah URL baru ke state + start loop + append row
+                newUrls.forEach(url => {
+                    knownUrls.add(url);
+                    if (!targetState.has(url)) {
+                        targetState.set(url, {
+                            data: null,
+                            nextRefreshAt: Date.now() + AUTO_REFRESH * 1000,
+                            error: null,
+                            timer: null,
+                        });
+                    }
+                    appendNewRow(url);
+                    startTargetLoop(url);
                 });
 
-                const footer = document.getElementById('footer-info');
-                footer.textContent = `Auto-refresh every ${AUTO_REFRESH} seconds · Last updated: ${nowWib()}`;
+                // Handle URL yang dihapus dari SOURCE_URL (opsional)
+                const removedUrls = [...knownUrls].filter(u => !urls.includes(u));
+                removedUrls.forEach(url => {
+                    const st = targetState.get(url);
+                    if (st && st.timer) clearInterval(st.timer);
+                    targetState.delete(url);
+                    knownUrls.delete(url);
+                    // Hapus row
+                    let tr = null;
+                    document.querySelectorAll('.target-row').forEach(r => {
+                        if (r.getAttribute('data-url') === url) tr = r;
+                    });
+                    if (tr) tr.remove();
+                });
+
+                if (newUrls.length > 0 || removedUrls.length > 0) {
+                    updateSummary();
+                }
 
             } catch (e) {
-                showErrorBanner('Failed to fetch data: ' + e.message);
+                console.error('pollTargetList error:', e.message);
+            }
+        }
+
+        // ---------- Init ----------
+        async function init() {
+            try {
+                const res = await fetch('/api/targets', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (data.listError) {
+                    showErrorBanner(data.listError);
+                    return;
+                }
+                hideErrorBanner();
+
+                const urls = data.targets || [];
+
+                urls.forEach(url => {
+                    knownUrls.add(url);
+                    targetState.set(url, {
+                        data: null,
+                        nextRefreshAt: Date.now() + AUTO_REFRESH * 1000,
+                        error: null,
+                        timer: null,
+                    });
+                });
+
+                renderAllRows();
+                updateSummary();
+
+                // Start loop per target
+                urls.forEach(url => startTargetLoop(url));
+
+            } catch (e) {
+                showErrorBanner('Failed to fetch target list: ' + e.message);
             }
         }
 
         // ---------- Timers ----------
-        function startAutoRefresh() {
-            if (autoTimer) clearInterval(autoTimer);
-            autoTimer = setInterval(loadData, AUTO_REFRESH * 1000);
+        function startCountdownTicker() {
+            setInterval(tickCountdowns, 1000);
         }
 
-        function startCountdownTicker() {
-            if (countdownTimer) clearInterval(countdownTimer);
-            countdownTimer = setInterval(tickCountdowns, 1000);
+        function startTargetListPoller() {
+            // Poll list tiap 10 detik untuk deteksi target baru
+            setInterval(pollTargetList, AUTO_REFRESH * 1000);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadData();
-            startAutoRefresh();
+            init();
             startCountdownTicker();
+            startTargetListPoller();
         });
     </script>
 </body>
