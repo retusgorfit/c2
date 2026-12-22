@@ -42,19 +42,53 @@
             background: #161616; border: 1px solid #333; border-radius: 12px;
             overflow: hidden; margin-bottom: 20px; overflow-x: auto;
         }
-        table { width: 100%; border-collapse: collapse; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
         thead { background: #1a1a1a; }
+
         th {
-            padding: 12px 15px; text-align: left; color: #00d4ff; font-weight: bold;
-            text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem;
-            border-bottom: 2px solid #333; white-space: nowrap;
+            padding: 12px 15px;
+            text-align: left;
+            color: #00d4ff;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.75rem;
+            border-bottom: 2px solid #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+
         td {
-            padding: 12px 15px; border-bottom: 1px solid #222; color: #ccc;
-            font-size: 0.85rem; vertical-align: middle;
+            padding: 12px 15px;
+            border-bottom: 1px solid #222;
+            color: #ccc;
+            font-size: 0.85rem;
+            vertical-align: middle;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
+
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
+
+        th:nth-child(1), td:nth-child(1) { width: 90px; }
+        th:nth-child(2), td:nth-child(2) { width: 220px; }
+        th:nth-child(3), td:nth-child(3) { width: 180px; }
+        th:nth-child(4), td:nth-child(4) { width: 150px; }
+        th:nth-child(5), td:nth-child(5) { width: 120px; }
+        th:nth-child(6), td:nth-child(6) { width: 140px; }
+        th:nth-child(7), td:nth-child(7) { width: 120px; }
+        th:nth-child(8), td:nth-child(8) { width: 120px; }
+        th:nth-child(9), td:nth-child(9) { width: 140px; }
+        th:nth-child(10), td:nth-child(10) { width: 160px; }
 
         .url-cell { color: #00d4ff; font-size: 0.8rem; }
         .url-cell a { color: #00d4ff; text-decoration: none; }
@@ -92,21 +126,20 @@
             th, td { padding: 8px 10px; font-size: 0.75rem; }
             .url-cell, .raw-cell { font-size: 0.7rem; }
             .summary-value { font-size: 1.2rem; }
+            table { table-layout: auto; }
+            th:nth-child(n), td:nth-child(n) { width: auto; }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- HEADER (STATIS) -->
         <div class="header">
             <h1>C2 DASHBOARD</h1>
             <div class="subtitle" id="subtitle">Auto-refresh every 10 seconds</div>
         </div>
 
-        <!-- ERROR BANNER (muncul hanya saat error) -->
         <div id="error-banner" class="error-box hidden"></div>
 
-        <!-- SUMMARY BAR (angka di-update, struktur statis) -->
         <div class="summary-bar">
             <div class="summary-item active-filter" id="filter-all" onclick="setFilter('all')">
                 <div class="summary-value" id="sum-total">-</div>
@@ -122,7 +155,6 @@
             </div>
         </div>
 
-        <!-- TABLE (thead statis, tbody di-update) -->
         <div class="data-table">
             <table>
                 <thead>
@@ -149,7 +181,6 @@
             </table>
         </div>
 
-        <!-- FOOTER (statis, hanya teks last updated yang berubah) -->
         <div class="refresh-info">
             <button class="refresh-btn" onclick="loadData()">Refresh Now</button>
             <p style="margin-top: 10px;" id="footer-info">Auto-refresh every 10 seconds</p>
@@ -157,12 +188,11 @@
     </div>
 
     <script>
-        const AUTO_REFRESH = 10; // detik
+        const AUTO_REFRESH = 10;
         let currentFilter = 'all';
         let autoTimer = null;
         let lastDataJson = null;
 
-        // ---------- Helpers ----------
         function esc(s) {
             return String(s ?? '')
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -192,7 +222,6 @@
             return fmtTs(Math.floor(Date.now() / 1000));
         }
 
-        // ---------- Error banner ----------
         function showErrorBanner(msg) {
             const el = document.getElementById('error-banner');
             el.innerHTML = `<strong>${esc(msg)}</strong>`;
@@ -203,14 +232,12 @@
             document.getElementById('error-banner').classList.add('hidden');
         }
 
-        // ---------- Update summary (angka saja) ----------
         function updateSummary(summary) {
             document.getElementById('sum-total').textContent  = summary.total;
             document.getElementById('sum-active').textContent = summary.active;
             document.getElementById('sum-dead').textContent   = summary.dead;
         }
 
-        // ---------- Render tbody ----------
         function renderTbody(data) {
             const { targets, processes } = data;
             const tbody = document.getElementById('tbody');
@@ -236,7 +263,7 @@
 
                 const pidCells = processes.map(p => {
                     const s = r.status[p.key];
-                    return `<td><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
+                    return `<td title="PID: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
                 }).join('');
 
                 return `
@@ -247,10 +274,10 @@
                         ${proxyBadge}
                     </td>
                     <td class="raw-cell" title="${esc(r.raw)}">${esc(truncate(r.raw, 30))}</td>
-                    <td class="timestamp-cell">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
+                    <td class="timestamp-cell" title="${fmtTs(r.lastModifiedTs)}">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
                     ${pidCells}
-                    <td class="raw-cell">${esc(r.reason)}</td>
-                    <td class="timestamp-cell blue">${esc(data.lastCheck)}</td>
+                    <td class="raw-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
+                    <td class="timestamp-cell blue" title="${esc(data.lastCheck)}">${esc(data.lastCheck)}</td>
                 </tr>`;
             }).join('');
 
@@ -258,7 +285,6 @@
             applyFilter();
         }
 
-        // ---------- Filter ----------
         function setFilter(mode) {
             currentFilter = mode;
             document.querySelectorAll('.summary-item').forEach(el => el.classList.remove('active-filter'));
@@ -278,21 +304,18 @@
             });
         }
 
-        // ---------- Load Data ----------
         async function loadData() {
             try {
                 const res = await fetch('/api/data', { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
 
-                // Kalau listError — tampilkan banner, jangan hapus tabel lama
                 if (data.listError) {
                     showErrorBanner(data.listError);
                     return;
                 }
                 hideErrorBanner();
 
-                // Skip re-render kalau data identik
                 const json = JSON.stringify(data);
                 if (json !== lastDataJson) {
                     lastDataJson = json;
@@ -300,23 +323,19 @@
                     renderTbody(data);
                 }
 
-                // Update footer timestamp (selalu, walau data sama)
                 const footer = document.getElementById('footer-info');
                 footer.textContent = `Auto-refresh every ${AUTO_REFRESH} seconds · Last updated: ${nowWib()}`;
 
             } catch (e) {
-                // Jangan hapus tabel — cukup banner error
                 showErrorBanner('Failed to fetch data: ' + e.message);
             }
         }
 
-        // ---------- Auto Refresh ----------
         function startAutoRefresh() {
             if (autoTimer) clearInterval(autoTimer);
             autoTimer = setInterval(loadData, AUTO_REFRESH * 1000);
         }
 
-        // ---------- Init ----------
         document.addEventListener('DOMContentLoaded', () => {
             loadData();
             startAutoRefresh();
