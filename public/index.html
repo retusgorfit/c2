@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C2 Dashboard</title>
+    <meta name="robots" content="noindex,nofollow">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Fira Code', 'Courier New', monospace;
+            background: #0a0a0a; color: #fff; padding: 20px; min-height: 100vh;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 20px; }
+        h1 { color: #00ff41; font-size: 1.5rem; text-shadow: 0 0 20px rgba(0,255,65,0.5); margin-bottom: 5px; }
+        .subtitle { color: #888; font-size: 0.85rem; }
+
+        .error-box {
+            background: rgba(255,68,68,0.1); border: 2px solid #ff4444; color: #ff4444;
+            padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; text-align: center;
+        }
+
+        .summary-bar {
+            background: #161616; border: 1px solid #333; border-radius: 8px;
+            padding: 15px 20px; margin-bottom: 20px;
+            display: flex; justify-content: space-around; align-items: center;
+            flex-wrap: wrap; gap: 15px;
+        }
+        .summary-item {
+            text-align: center; min-width: 120px; cursor: pointer;
+            padding: 6px 10px; border-radius: 8px; transition: background 0.2s;
+        }
+        .summary-item:hover { background: #1e1e1e; }
+        .summary-item.active-filter { background: rgba(0,255,65,0.15); outline: 1px solid #00ff41; }
+        .summary-item.dead-filter.active-filter { background: rgba(255,68,68,0.15); outline: 1px solid #ff4444; }
+        .summary-value { font-size: 1.5rem; font-weight: bold; color: #00ff41; }
+        .summary-value.dead { color: #ff4444; }
+        .summary-label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+        .data-table {
+            background: #161616; border: 1px solid #333; border-radius: 12px;
+            overflow: hidden; margin-bottom: 20px; overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: #1a1a1a; }
+        th {
+            padding: 12px 15px; text-align: left; color: #00d4ff; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem;
+            border-bottom: 2px solid #333; white-space: nowrap;
+        }
+        td {
+            padding: 12px 15px; border-bottom: 1px solid #222; color: #ccc;
+            font-size: 0.85rem; vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: rgba(0,255,65,0.03); }
+
+        .url-cell { color: #00d4ff; font-size: 0.8rem; }
+        .url-cell a { color: #00d4ff; text-decoration: none; }
+        .url-cell a:hover { color: #00ff41; text-decoration: underline; }
+
+        .raw-cell { color: #00ff41; font-size: 0.8rem; }
+        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.8rem; }
+        .timestamp-cell.blue { color: #00d4ff; }
+        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.85rem; }
+        .pid-value.dead { color: #ff4444; }
+
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 0.7rem; font-weight: bold; letter-spacing: 0.5px;
+        }
+        .badge.active { background: rgba(0,255,65,0.15); color: #00ff41; border: 1px solid #00ff41; }
+        .badge.dead   { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid #ff4444; }
+        .badge.proxy  { background: rgba(0,212,255,0.15); color: #00d4ff; border: 1px solid #00d4ff; }
+        .badge.stale  { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid #ffaa00; }
+
+        .refresh-info { text-align: center; color: #888; font-size: 0.85rem; }
+        .refresh-btn {
+            background: #00ff41; color: #000; border: none; padding: 10px 20px;
+            border-radius: 8px; font-family: 'Fira Code', monospace; font-weight: bold;
+            cursor: pointer; margin-top: 10px; font-size: 0.9rem; transition: all 0.3s ease;
+        }
+        .refresh-btn:hover {
+            background: #00cc33; transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,255,65,0.4);
+        }
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.2rem; }
+            th, td { padding: 8px 10px; font-size: 0.75rem; }
+            .url-cell, .raw-cell { font-size: 0.7rem; }
+            .summary-value { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER (STATIS) -->
+        <div class="header">
+            <h1>C2 DASHBOARD</h1>
+            <div class="subtitle" id="subtitle">Auto-refresh every 10 seconds</div>
+        </div>
+
+        <!-- ERROR BANNER (muncul hanya saat error) -->
+        <div id="error-banner" class="error-box hidden"></div>
+
+        <!-- SUMMARY BAR (angka di-update, struktur statis) -->
+        <div class="summary-bar">
+            <div class="summary-item active-filter" id="filter-all" onclick="setFilter('all')">
+                <div class="summary-value" id="sum-total">-</div>
+                <div class="summary-label">Total Target</div>
+            </div>
+            <div class="summary-item" id="filter-active" onclick="setFilter('active')">
+                <div class="summary-value" id="sum-active">-</div>
+                <div class="summary-label">Active</div>
+            </div>
+            <div class="summary-item dead-filter" id="filter-dead" onclick="setFilter('dead')">
+                <div class="summary-value dead" id="sum-dead">-</div>
+                <div class="summary-label">Deactive</div>
+            </div>
+        </div>
+
+        <!-- TABLE (thead statis, tbody di-update) -->
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>URL Target</th>
+                        <th>Raw Data</th>
+                        <th>Last Modified</th>
+                        <th>Guardian</th>
+                        <th>Master Daemon</th>
+                        <th>Runner</th>
+                        <th>Watchdog</th>
+                        <th>Reason</th>
+                        <th>Last Check</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody">
+                    <tr>
+                        <td colspan="10" style="text-align:center; color:#00d4ff; padding:30px;">
+                            Fetching data...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FOOTER (statis, hanya teks last updated yang berubah) -->
+        <div class="refresh-info">
+            <button class="refresh-btn" onclick="loadData()">Refresh Now</button>
+            <p style="margin-top: 10px;" id="footer-info">Auto-refresh every 10 seconds</p>
+        </div>
+    </div>
+
+    <script>
+        const AUTO_REFRESH = 10; // detik
+        let currentFilter = 'all';
+        let autoTimer = null;
+        let lastDataJson = null;
+
+        // ---------- Helpers ----------
+        function esc(s) {
+            return String(s ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function truncate(text, max = 30) {
+            if (!text) return '';
+            text = String(text).trim();
+            return text.length <= max ? text : text.slice(0, max) + '...';
+        }
+
+        function fmtTs(ts) {
+            if (!ts) return 'N/A';
+            const d = new Date(ts * 1000);
+            const parts = new Intl.DateTimeFormat('sv-SE', {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit',
+                hour12: false,
+            }).formatToParts(d);
+            const get = (t) => parts.find(p => p.type === t)?.value || '';
+            return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')} WIB`;
+        }
+
+        function nowWib() {
+            return fmtTs(Math.floor(Date.now() / 1000));
+        }
+
+        // ---------- Error banner ----------
+        function showErrorBanner(msg) {
+            const el = document.getElementById('error-banner');
+            el.innerHTML = `<strong>${esc(msg)}</strong>`;
+            el.classList.remove('hidden');
+        }
+
+        function hideErrorBanner() {
+            document.getElementById('error-banner').classList.add('hidden');
+        }
+
+        // ---------- Update summary (angka saja) ----------
+        function updateSummary(summary) {
+            document.getElementById('sum-total').textContent  = summary.total;
+            document.getElementById('sum-active').textContent = summary.active;
+            document.getElementById('sum-dead').textContent   = summary.dead;
+        }
+
+        // ---------- Render tbody ----------
+        function renderTbody(data) {
+            const { targets, processes } = data;
+            const tbody = document.getElementById('tbody');
+
+            if (!targets || targets.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" style="text-align:center; color:#888; padding:30px;">
+                            No targets found
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const rows = targets.map(r => {
+                const badge = r.targetActive
+                    ? `<span class="badge active">ACTIVE</span>`
+                    : `<span class="badge dead">DEACTIVE</span>`;
+
+                const proxyBadge = r.viaProxy ? `<br><span class="badge proxy">PROXY</span>` : '';
+                const staleBadge = r.isStale ? `<br><span class="badge stale">STALE</span>` : '';
+
+                const pidCells = processes.map(p => {
+                    const s = r.status[p.key];
+                    return `<td><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
+                }).join('');
+
+                return `
+                <tr class="target-row" data-status="${r.targetActive ? 'active' : 'dead'}">
+                    <td>${badge}</td>
+                    <td class="url-cell" title="${esc(r.url)}">
+                        <a href="${esc(r.url)}" target="_blank">${esc(truncate(r.url, 30))}</a>
+                        ${proxyBadge}
+                    </td>
+                    <td class="raw-cell" title="${esc(r.raw)}">${esc(truncate(r.raw, 30))}</td>
+                    <td class="timestamp-cell">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
+                    ${pidCells}
+                    <td class="raw-cell">${esc(r.reason)}</td>
+                    <td class="timestamp-cell blue">${esc(data.lastCheck)}</td>
+                </tr>`;
+            }).join('');
+
+            tbody.innerHTML = rows;
+            applyFilter();
+        }
+
+        // ---------- Filter ----------
+        function setFilter(mode) {
+            currentFilter = mode;
+            document.querySelectorAll('.summary-item').forEach(el => el.classList.remove('active-filter'));
+            const activeEl = document.getElementById(`filter-${mode}`);
+            if (activeEl) activeEl.classList.add('active-filter');
+            applyFilter();
+        }
+
+        function applyFilter() {
+            document.querySelectorAll('.target-row').forEach(row => {
+                const st = row.getAttribute('data-status');
+                if (currentFilter === 'all' || st === currentFilter) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+        }
+
+        // ---------- Load Data ----------
+        async function loadData() {
+            try {
+                const res = await fetch('/api/data', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                // Kalau listError — tampilkan banner, jangan hapus tabel lama
+                if (data.listError) {
+                    showErrorBanner(data.listError);
+                    return;
+                }
+                hideErrorBanner();
+
+                // Skip re-render kalau data identik
+                const json = JSON.stringify(data);
+                if (json !== lastDataJson) {
+                    lastDataJson = json;
+                    updateSummary(data.summary);
+                    renderTbody(data);
+                }
+
+                // Update footer timestamp (selalu, walau data sama)
+                const footer = document.getElementById('footer-info');
+                footer.textContent = `Auto-refresh every ${AUTO_REFRESH} seconds · Last updated: ${nowWib()}`;
+
+            } catch (e) {
+                // Jangan hapus tabel — cukup banner error
+                showErrorBanner('Failed to fetch data: ' + e.message);
+            }
+        }
+
+        // ---------- Auto Refresh ----------
+        function startAutoRefresh() {
+            if (autoTimer) clearInterval(autoTimer);
+            autoTimer = setInterval(loadData, AUTO_REFRESH * 1000);
+        }
+
+        // ---------- Init ----------
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            startAutoRefresh();
+        });
+    </script>
+</body>
+</html>
