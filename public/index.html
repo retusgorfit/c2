@@ -47,43 +47,44 @@
             overflow-x: auto;
         }
 
+        /* PROFESIONAL: auto layout + white-space nowrap */
         table {
             width: 100%;
             border-collapse: collapse;
-            table-layout: fixed;
+            table-layout: auto;
         }
 
         thead { background: #1a1a1a; }
 
         th {
-            padding: 10px 8px;
+            padding: 12px 10px;
             text-align: left;
             color: #00d4ff;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            font-size: 0.65rem;
+            font-size: 0.68rem;
             border-bottom: 2px solid #333;
             white-space: nowrap;
-            overflow: visible;
         }
 
         td {
-            padding: 10px 8px;
+            padding: 12px 10px;
             border-bottom: 1px solid #222;
             color: #ccc;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             vertical-align: middle;
-            overflow: visible;
+            white-space: nowrap;
         }
 
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
 
-        /* === URL & Raw: ellipsis === */
+        /* === URL & Raw: max-width + ellipsis === */
         .url-cell {
             color: #00d4ff;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
+            max-width: 220px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -100,26 +101,25 @@
 
         .raw-cell {
             color: #00ff41;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
+            max-width: 180px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        /* === Reason: full, tidak ellipsis === */
+        /* === Reason: full === */
         .reason-cell {
             color: #00ff41;
-            font-size: 0.7rem;
-            white-space: normal;
-            word-break: break-word;
+            font-size: 0.72rem;
+            white-space: nowrap;
         }
 
-        /* === Kolom lain: full === */
+        /* === Timestamp & PID: full === */
         .timestamp-cell {
             color: #ffaa00;
             font-weight: bold;
-            font-size: 0.65rem;
-            line-height: 1.3;
+            font-size: 0.68rem;
             white-space: nowrap;
         }
         .timestamp-cell.blue { color: #00d4ff; }
@@ -135,7 +135,7 @@
         /* === Badge tanpa kotak === */
         .badge {
             display: inline;
-            font-size: 0.65rem;
+            font-size: 0.68rem;
             font-weight: bold;
             letter-spacing: 0.5px;
         }
@@ -149,6 +149,7 @@
         .countdown-cell {
             text-align: center;
             vertical-align: middle;
+            min-width: 80px; /* beri ruang bar */
         }
         .countdown-wrap {
             display: flex;
@@ -199,11 +200,11 @@
 
         @media (max-width: 768px) {
             h1 { font-size: 1.2rem; }
-            th, td { padding: 8px 5px; font-size: 0.65rem; }
-            .url-cell, .raw-cell, .reason-cell { font-size: 0.6rem; }
+            th, td { padding: 8px 6px; font-size: 0.65rem; }
+            .url-cell, .raw-cell, .reason-cell { font-size: 0.62rem; }
             .summary-value { font-size: 1.2rem; }
-            table { table-layout: auto; }
-            colgroup { display: none; }
+            .url-cell { max-width: 130px; }
+            .raw-cell { max-width: 110px; }
         }
     </style>
 </head>
@@ -233,19 +234,6 @@
 
         <div class="data-table">
             <table>
-                <colgroup>
-                    <col style="width: 6%;">   <!-- Status -->
-                    <col style="width: 14%;">  <!-- URL Target -->
-                    <col style="width: 13%;">  <!-- Raw Data -->
-                    <col style="width: 13%;">  <!-- Last Modified -->
-                    <col style="width: 6.5%;"><!-- Guardian -->
-                    <col style="width: 8%;">   <!-- Master Daemon -->
-                    <col style="width: 6.5%;"><!-- Runner -->
-                    <col style="width: 6.5%;"><!-- Watchdog -->
-                    <col style="width: 8%;">   <!-- Reason -->
-                    <col style="width: 11%;">  <!-- Last Check -->
-                    <col style="width: 7.5%;"> <!-- Next Refresh -->
-                </colgroup>
                 <thead>
                     <tr>
                         <th>Status</th>
