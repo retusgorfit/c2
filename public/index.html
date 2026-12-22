@@ -69,20 +69,19 @@
             text-overflow: ellipsis;
         }
 
+        /* === td umum: TIDAK ellipsis === */
         td {
             padding: 10px 12px;
             border-bottom: 1px solid #222;
             color: #ccc;
             font-size: 0.8rem;
             vertical-align: middle;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
 
+        /* === Lebar kolom proporsional (%) === */
         th:nth-child(1),  td:nth-child(1)  { width: 6%;  }
         th:nth-child(2),  td:nth-child(2)  { width: 16%; }
         th:nth-child(3),  td:nth-child(3)  { width: 13%; }
@@ -95,6 +94,7 @@
         th:nth-child(10), td:nth-child(10) { width: 11%; }
         th:nth-child(11), td:nth-child(11) { width: 8%;  }
 
+        /* === HANYA URL & Raw yang ellipsis === */
         .url-cell {
             color: #00d4ff;
             font-size: 0.75rem;
@@ -119,21 +119,27 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.75rem; }
+
+        /* === Kolom lain: full, tanpa ellipsis === */
+        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.75rem; white-space: nowrap; }
         .timestamp-cell.blue { color: #00d4ff; }
-        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.8rem; }
+        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.8rem; white-space: nowrap; }
         .pid-value.dead { color: #ff4444; }
 
+        /* === Badge TANPA background kotak === */
         .badge {
-            display: inline-block; padding: 2px 8px; border-radius: 4px;
-            font-size: 0.65rem; font-weight: bold; letter-spacing: 0.5px;
+            display: inline;
+            font-size: 0.7rem;
+            font-weight: bold;
+            letter-spacing: 0.5px;
         }
-        .badge.active { background: rgba(0,255,65,0.15); color: #00ff41; border: 1px solid #00ff41; }
-        .badge.dead   { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid #ff4444; }
-        .badge.proxy  { background: rgba(0,212,255,0.15); color: #00d4ff; border: 1px solid #00d4ff; }
-        .badge.stale  { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid #ffaa00; }
-        .badge.new    { background: rgba(0,212,255,0.25); color: #00d4ff; border: 1px solid #00d4ff; animation: pulse 0.6s ease; }
+        .badge.active { color: #00ff41; }
+        .badge.dead   { color: #ff4444; }
+        .badge.proxy  { color: #00d4ff; }
+        .badge.stale  { color: #ffaa00; }
+        .badge.new    { color: #00d4ff; animation: pulse 0.6s ease; }
 
+        /* === Countdown TANPA background kotak === */
         .countdown-cell {
             text-align: center;
             vertical-align: middle;
@@ -149,28 +155,13 @@
         .countdown-value {
             display: inline-block;
             min-width: 28px;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: rgba(0,255,65,0.1);
-            border: 1px solid #00ff41;
             color: #00ff41;
             font-weight: bold;
             font-size: 0.75rem;
-            transition: background 0.3s, border-color 0.3s, color 0.3s;
         }
-        .countdown-value.warn {
-            background: rgba(255,170,0,0.15);
-            border-color: #ffaa00;
-            color: #ffaa00;
-        }
-        .countdown-value.danger {
-            background: rgba(255,68,68,0.15);
-            border-color: #ff4444;
-            color: #ff4444;
-        }
+        .countdown-value.warn   { color: #ffaa00; }
+        .countdown-value.danger { color: #ff4444; }
         .countdown-value.updated {
-            background: rgba(0,212,255,0.2);
-            border-color: #00d4ff;
             color: #00d4ff;
             animation: pulse 0.6s ease;
         }
@@ -273,10 +264,8 @@
     <script>
         const AUTO_REFRESH = 10; // detik
         let currentFilter = 'all';
-        let knownUrls = new Set(); // track URL yang sudah ada di tabel
+        let knownUrls = new Set();
 
-        // Per-target state:
-        // url -> { data, nextRefreshAt, error, timer, processes, lastCheck }
         const targetState = new Map();
 
         // ---------- Helpers ----------
@@ -435,15 +424,13 @@
             applyFilter();
         }
 
-        // ---------- Append row BARU (untuk target baru) ----------
+        // ---------- Append row BARU ----------
         function appendNewRow(url) {
             const tbody = document.getElementById('tbody');
-            // Hapus placeholder "No targets found" kalau ada
             const placeholder = tbody.querySelector('tr td[colspan="11"]');
             if (placeholder) {
                 tbody.innerHTML = '';
             }
-            // Append row baru dengan badge NEW
             const wrapper = document.createElement('tbody');
             wrapper.innerHTML = renderRow(url, true);
             const newTr = wrapper.querySelector('tr');
@@ -451,14 +438,13 @@
                 tbody.appendChild(newTr);
                 applyFilter();
             }
-            // Hilangkan badge NEW setelah 5 detik
             setTimeout(() => {
                 const badge = newTr ? newTr.querySelector('.badge.new') : null;
                 if (badge) badge.remove();
             }, 5000);
         }
 
-        // ---------- Countdown ticker (tiap 1 detik) ----------
+        // ---------- Countdown ticker ----------
         function tickCountdowns() {
             const now = Date.now();
             document.querySelectorAll('.countdown-cell').forEach(cell => {
@@ -541,19 +527,17 @@
             }
         }
 
-        // ---------- Loop per-target independen ----------
+        // ---------- Loop per-target ----------
         function startTargetLoop(url) {
             fetchTarget(url);
-
             const timer = setInterval(() => {
                 fetchTarget(url);
             }, AUTO_REFRESH * 1000);
-
             const st = targetState.get(url);
             if (st) st.timer = timer;
         }
 
-        // ---------- Poll list target (detect target baru) ----------
+        // ---------- Poll list target ----------
         async function pollTargetList() {
             try {
                 const res = await fetch('/api/targets', { cache: 'no-store' });
@@ -567,11 +551,8 @@
                 hideErrorBanner();
 
                 const urls = data.targets || [];
-
-                // Cari URL baru (belum ada di knownUrls)
                 const newUrls = urls.filter(u => !knownUrls.has(u));
 
-                // Tambah URL baru ke state + start loop + append row
                 newUrls.forEach(url => {
                     knownUrls.add(url);
                     if (!targetState.has(url)) {
@@ -586,14 +567,12 @@
                     startTargetLoop(url);
                 });
 
-                // Handle URL yang dihapus dari SOURCE_URL (opsional)
                 const removedUrls = [...knownUrls].filter(u => !urls.includes(u));
                 removedUrls.forEach(url => {
                     const st = targetState.get(url);
                     if (st && st.timer) clearInterval(st.timer);
                     targetState.delete(url);
                     knownUrls.delete(url);
-                    // Hapus row
                     let tr = null;
                     document.querySelectorAll('.target-row').forEach(r => {
                         if (r.getAttribute('data-url') === url) tr = r;
@@ -624,7 +603,6 @@
                 hideErrorBanner();
 
                 const urls = data.targets || [];
-
                 urls.forEach(url => {
                     knownUrls.add(url);
                     targetState.set(url, {
@@ -637,8 +615,6 @@
 
                 renderAllRows();
                 updateSummary();
-
-                // Start loop per target
                 urls.forEach(url => startTargetLoop(url));
 
             } catch (e) {
@@ -646,13 +622,11 @@
             }
         }
 
-        // ---------- Timers ----------
         function startCountdownTicker() {
             setInterval(tickCountdowns, 1000);
         }
 
         function startTargetListPoller() {
-            // Poll list tiap 10 detik untuk deteksi target baru
             setInterval(pollTargetList, AUTO_REFRESH * 1000);
         }
 
