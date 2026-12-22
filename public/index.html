@@ -39,8 +39,12 @@
         .summary-label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
 
         .data-table {
-            background: #161616; border: 1px solid #333; border-radius: 12px;
-            overflow: hidden; margin-bottom: 20px; overflow-x: auto;
+            background: #161616;
+            border: 1px solid #333;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            overflow-x: auto;
         }
 
         table {
@@ -52,13 +56,13 @@
         thead { background: #1a1a1a; }
 
         th {
-            padding: 12px 15px;
+            padding: 10px 12px;
             text-align: left;
             color: #00d4ff;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 1px;
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             border-bottom: 2px solid #333;
             white-space: nowrap;
             overflow: hidden;
@@ -66,10 +70,10 @@
         }
 
         td {
-            padding: 12px 15px;
+            padding: 10px 12px;
             border-bottom: 1px solid #222;
             color: #ccc;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             vertical-align: middle;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -79,52 +83,132 @@
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
 
-        th:nth-child(1), td:nth-child(1) { width: 90px; }
-        th:nth-child(2), td:nth-child(2) { width: 220px; }
-        th:nth-child(3), td:nth-child(3) { width: 180px; }
-        th:nth-child(4), td:nth-child(4) { width: 150px; }
-        th:nth-child(5), td:nth-child(5) { width: 120px; }
-        th:nth-child(6), td:nth-child(6) { width: 140px; }
-        th:nth-child(7), td:nth-child(7) { width: 120px; }
-        th:nth-child(8), td:nth-child(8) { width: 120px; }
-        th:nth-child(9), td:nth-child(9) { width: 140px; }
-        th:nth-child(10), td:nth-child(10) { width: 160px; }
+        /* === Lebar kolom proporsional (%) === */
+        th:nth-child(1),  td:nth-child(1)  { width: 6%;  }
+        th:nth-child(2),  td:nth-child(2)  { width: 16%; }
+        th:nth-child(3),  td:nth-child(3)  { width: 13%; }
+        th:nth-child(4),  td:nth-child(4)  { width: 11%; }
+        th:nth-child(5),  td:nth-child(5)  { width: 7%;  }
+        th:nth-child(6),  td:nth-child(6)  { width: 9%;  }
+        th:nth-child(7),  td:nth-child(7)  { width: 7%;  }
+        th:nth-child(8),  td:nth-child(8)  { width: 7%;  }
+        th:nth-child(9),  td:nth-child(9)  { width: 9%;  }
+        th:nth-child(10), td:nth-child(10) { width: 11%; }
+        th:nth-child(11), td:nth-child(11) { width: 8%;  }
 
-        .url-cell { color: #00d4ff; font-size: 0.8rem; }
-        .url-cell a { color: #00d4ff; text-decoration: none; }
+        .url-cell {
+            color: #00d4ff;
+            font-size: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .url-cell a {
+            color: #00d4ff;
+            text-decoration: none;
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
         .url-cell a:hover { color: #00ff41; text-decoration: underline; }
 
-        .raw-cell { color: #00ff41; font-size: 0.8rem; }
-        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.8rem; }
+        .raw-cell {
+            color: #00ff41;
+            font-size: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.75rem; }
         .timestamp-cell.blue { color: #00d4ff; }
-        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.85rem; }
+        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.8rem; }
         .pid-value.dead { color: #ff4444; }
 
         .badge {
             display: inline-block; padding: 2px 8px; border-radius: 4px;
-            font-size: 0.7rem; font-weight: bold; letter-spacing: 0.5px;
+            font-size: 0.65rem; font-weight: bold; letter-spacing: 0.5px;
         }
         .badge.active { background: rgba(0,255,65,0.15); color: #00ff41; border: 1px solid #00ff41; }
         .badge.dead   { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid #ff4444; }
         .badge.proxy  { background: rgba(0,212,255,0.15); color: #00d4ff; border: 1px solid #00d4ff; }
         .badge.stale  { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid #ffaa00; }
 
-        .refresh-info { text-align: center; color: #888; font-size: 0.85rem; }
-        .refresh-btn {
-            background: #00ff41; color: #000; border: none; padding: 10px 20px;
-            border-radius: 8px; font-family: 'Fira Code', monospace; font-weight: bold;
-            cursor: pointer; margin-top: 10px; font-size: 0.9rem; transition: all 0.3s ease;
+        /* === Countdown cell === */
+        .countdown-cell {
+            text-align: center;
+            vertical-align: middle;
         }
-        .refresh-btn:hover {
-            background: #00cc33; transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(0,255,65,0.4);
+
+        .countdown-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
         }
+
+        .countdown-value {
+            display: inline-block;
+            min-width: 28px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(0,255,65,0.1);
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            font-weight: bold;
+            font-size: 0.75rem;
+            transition: background 0.3s, border-color 0.3s, color 0.3s;
+        }
+        .countdown-value.warn {
+            background: rgba(255,170,0,0.15);
+            border-color: #ffaa00;
+            color: #ffaa00;
+        }
+        .countdown-value.danger {
+            background: rgba(255,68,68,0.15);
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+        .countdown-value.updated {
+            background: rgba(0,212,255,0.2);
+            border-color: #00d4ff;
+            color: #00d4ff;
+            animation: pulse 0.6s ease;
+        }
+
+        @keyframes pulse {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .countdown-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .countdown-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: #00ff41;
+            border-radius: 2px;
+            transition: width 0.3s linear, background 0.3s;
+        }
+
+        .countdown-bar-fill.warn   { background: #ffaa00; }
+        .countdown-bar-fill.danger { background: #ff4444; }
+
+        .refresh-info { text-align: center; color: #888; font-size: 0.85rem; padding-bottom: 10px; }
         .hidden { display: none !important; }
 
         @media (max-width: 768px) {
             h1 { font-size: 1.2rem; }
-            th, td { padding: 8px 10px; font-size: 0.75rem; }
-            .url-cell, .raw-cell { font-size: 0.7rem; }
+            th, td { padding: 8px 10px; font-size: 0.7rem; }
+            .url-cell, .raw-cell { font-size: 0.65rem; }
             .summary-value { font-size: 1.2rem; }
             table { table-layout: auto; }
             th:nth-child(n), td:nth-child(n) { width: auto; }
@@ -169,11 +253,12 @@
                         <th>Watchdog</th>
                         <th>Reason</th>
                         <th>Last Check</th>
+                        <th>Next Refresh</th>
                     </tr>
                 </thead>
                 <tbody id="tbody">
                     <tr>
-                        <td colspan="10" style="text-align:center; color:#00d4ff; padding:30px;">
+                        <td colspan="11" style="text-align:center; color:#00d4ff; padding:30px;">
                             Fetching data...
                         </td>
                     </tr>
@@ -182,27 +267,24 @@
         </div>
 
         <div class="refresh-info">
-            <button class="refresh-btn" onclick="loadData()">Refresh Now</button>
-            <p style="margin-top: 10px;" id="footer-info">Auto-refresh every 10 seconds</p>
+            <p id="footer-info">Auto-refresh every 10 seconds</p>
         </div>
     </div>
 
     <script>
-        const AUTO_REFRESH = 10;
+        const AUTO_REFRESH = 10; // detik
         let currentFilter = 'all';
         let autoTimer = null;
+        let countdownTimer = null;
         let lastDataJson = null;
 
+        const targetCountdowns = new Map();
+
+        // ---------- Helpers ----------
         function esc(s) {
             return String(s ?? '')
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        }
-
-        function truncate(text, max = 30) {
-            if (!text) return '';
-            text = String(text).trim();
-            return text.length <= max ? text : text.slice(0, max) + '...';
         }
 
         function fmtTs(ts) {
@@ -222,6 +304,7 @@
             return fmtTs(Math.floor(Date.now() / 1000));
         }
 
+        // ---------- Error banner ----------
         function showErrorBanner(msg) {
             const el = document.getElementById('error-banner');
             el.innerHTML = `<strong>${esc(msg)}</strong>`;
@@ -232,12 +315,14 @@
             document.getElementById('error-banner').classList.add('hidden');
         }
 
+        // ---------- Summary ----------
         function updateSummary(summary) {
             document.getElementById('sum-total').textContent  = summary.total;
             document.getElementById('sum-active').textContent = summary.active;
             document.getElementById('sum-dead').textContent   = summary.dead;
         }
 
+        // ---------- Render tbody ----------
         function renderTbody(data) {
             const { targets, processes } = data;
             const tbody = document.getElementById('tbody');
@@ -245,7 +330,7 @@
             if (!targets || targets.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" style="text-align:center; color:#888; padding:30px;">
+                        <td colspan="11" style="text-align:center; color:#888; padding:30px;">
                             No targets found
                         </td>
                     </tr>
@@ -253,6 +338,7 @@
                 return;
             }
 
+            const now = Date.now();
             const rows = targets.map(r => {
                 const badge = r.targetActive
                     ? `<span class="badge active">ACTIVE</span>`
@@ -266,18 +352,39 @@
                     return `<td title="PID: ${s.pid || '—'}"><span class="pid-value ${!s.active ? 'dead' : ''}">PID: ${s.pid || '—'}</span></td>`;
                 }).join('');
 
+                const cd = targetCountdowns.get(r.url);
+                let remaining = AUTO_REFRESH;
+                let pct = 100;
+                if (cd) {
+                    remaining = Math.max(0, Math.ceil((cd.nextRefreshAt - now) / 1000));
+                    const diff = cd.nextRefreshAt - now;
+                    pct = Math.max(0, Math.min(100, (diff / (AUTO_REFRESH * 1000)) * 100));
+                }
+
+                let barClass = '';
+                if (remaining <= 2) barClass = 'danger';
+                else if (remaining <= 5) barClass = 'warn';
+
                 return `
-                <tr class="target-row" data-status="${r.targetActive ? 'active' : 'dead'}">
+                <tr class="target-row" data-status="${r.targetActive ? 'active' : 'dead'}" data-url="${esc(r.url)}">
                     <td>${badge}</td>
                     <td class="url-cell" title="${esc(r.url)}">
-                        <a href="${esc(r.url)}" target="_blank">${esc(truncate(r.url, 30))}</a>
+                        <a href="${esc(r.url)}" target="_blank">${esc(r.url)}</a>
                         ${proxyBadge}
                     </td>
-                    <td class="raw-cell" title="${esc(r.raw)}">${esc(truncate(r.raw, 30))}</td>
+                    <td class="raw-cell" title="${esc(r.raw)}">${esc(r.raw)}</td>
                     <td class="timestamp-cell" title="${fmtTs(r.lastModifiedTs)}">${fmtTs(r.lastModifiedTs)}${staleBadge}</td>
                     ${pidCells}
                     <td class="raw-cell" title="${esc(r.reason)}">${esc(r.reason)}</td>
                     <td class="timestamp-cell blue" title="${esc(data.lastCheck)}">${esc(data.lastCheck)}</td>
+                    <td class="countdown-cell" data-url="${esc(r.url)}">
+                        <div class="countdown-wrap">
+                            <span class="countdown-value ${barClass}" id="cd-${encodeURIComponent(r.url)}">${remaining}s</span>
+                            <div class="countdown-bar">
+                                <div class="countdown-bar-fill ${barClass}" id="bar-${encodeURIComponent(r.url)}" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                    </td>
                 </tr>`;
             }).join('');
 
@@ -285,6 +392,44 @@
             applyFilter();
         }
 
+        // ---------- Countdown ticker ----------
+        function tickCountdowns() {
+            const now = Date.now();
+            document.querySelectorAll('.countdown-cell').forEach(cell => {
+                const url = cell.getAttribute('data-url');
+                const cd = targetCountdowns.get(url);
+
+                const valueSpan = cell.querySelector('.countdown-value');
+                const barFill   = cell.querySelector('.countdown-bar-fill');
+
+                let remaining = AUTO_REFRESH;
+                let pct = 100;
+
+                if (cd) {
+                    remaining = Math.max(0, Math.ceil((cd.nextRefreshAt - now) / 1000));
+                    const diff = cd.nextRefreshAt - now;
+                    pct = Math.max(0, Math.min(100, (diff / (AUTO_REFRESH * 1000)) * 100));
+                }
+
+                let barClass = '';
+                if (remaining <= 2) barClass = 'danger';
+                else if (remaining <= 5) barClass = 'warn';
+
+                if (valueSpan) {
+                    valueSpan.textContent = remaining + 's';
+                    valueSpan.classList.remove('warn', 'danger');
+                    if (barClass) valueSpan.classList.add(barClass);
+                }
+
+                if (barFill) {
+                    barFill.style.width = pct + '%';
+                    barFill.classList.remove('warn', 'danger');
+                    if (barClass) barFill.classList.add(barClass);
+                }
+            });
+        }
+
+        // ---------- Filter ----------
         function setFilter(mode) {
             currentFilter = mode;
             document.querySelectorAll('.summary-item').forEach(el => el.classList.remove('active-filter'));
@@ -304,6 +449,7 @@
             });
         }
 
+        // ---------- Load Data ----------
         async function loadData() {
             try {
                 const res = await fetch('/api/data', { cache: 'no-store' });
@@ -316,12 +462,28 @@
                 }
                 hideErrorBanner();
 
+                const now = Date.now();
+                if (data.targets) {
+                    data.targets.forEach(t => {
+                        if (!targetCountdowns.has(t.url)) {
+                            targetCountdowns.set(t.url, { nextRefreshAt: now + AUTO_REFRESH * 1000 });
+                        } else {
+                            targetCountdowns.get(t.url).nextRefreshAt = now + AUTO_REFRESH * 1000;
+                        }
+                    });
+                }
+
                 const json = JSON.stringify(data);
                 if (json !== lastDataJson) {
                     lastDataJson = json;
                     updateSummary(data.summary);
                     renderTbody(data);
                 }
+
+                document.querySelectorAll('.countdown-value').forEach(span => {
+                    span.classList.add('updated');
+                    setTimeout(() => span.classList.remove('updated'), 600);
+                });
 
                 const footer = document.getElementById('footer-info');
                 footer.textContent = `Auto-refresh every ${AUTO_REFRESH} seconds · Last updated: ${nowWib()}`;
@@ -331,14 +493,21 @@
             }
         }
 
+        // ---------- Timers ----------
         function startAutoRefresh() {
             if (autoTimer) clearInterval(autoTimer);
             autoTimer = setInterval(loadData, AUTO_REFRESH * 1000);
         }
 
+        function startCountdownTicker() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownTimer = setInterval(tickCountdowns, 1000);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             loadData();
             startAutoRefresh();
+            startCountdownTicker();
         });
     </script>
 </body>
