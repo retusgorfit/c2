@@ -50,7 +50,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            table-layout: fixed;
+            table-layout: fixed;   /* ← KUNCI: kolom tidak dihitung ulang */
         }
 
         thead { background: #1a1a1a; }
@@ -69,32 +69,19 @@
             text-overflow: ellipsis;
         }
 
-        /* === td umum: TIDAK ellipsis === */
         td {
             padding: 10px 12px;
             border-bottom: 1px solid #222;
             color: #ccc;
             font-size: 0.8rem;
             vertical-align: middle;
+            overflow: hidden;      /* default: aman dari overflow */
         }
 
         tr:last-child td { border-bottom: none; }
         tr:hover { background: rgba(0,255,65,0.03); }
 
-        /* === Lebar kolom proporsional (%) === */
-        th:nth-child(1),  td:nth-child(1)  { width: 6%;  }
-        th:nth-child(2),  td:nth-child(2)  { width: 16%; }
-        th:nth-child(3),  td:nth-child(3)  { width: 13%; }
-        th:nth-child(4),  td:nth-child(4)  { width: 11%; }
-        th:nth-child(5),  td:nth-child(5)  { width: 7%;  }
-        th:nth-child(6),  td:nth-child(6)  { width: 9%;  }
-        th:nth-child(7),  td:nth-child(7)  { width: 7%;  }
-        th:nth-child(8),  td:nth-child(8)  { width: 7%;  }
-        th:nth-child(9),  td:nth-child(9)  { width: 9%;  }
-        th:nth-child(10), td:nth-child(10) { width: 11%; }
-        th:nth-child(11), td:nth-child(11) { width: 8%;  }
-
-        /* === HANYA URL & Raw yang ellipsis === */
+        /* === URL & Raw: ellipsis === */
         .url-cell {
             color: #00d4ff;
             font-size: 0.75rem;
@@ -121,12 +108,22 @@
         }
 
         /* === Kolom lain: full, tanpa ellipsis === */
-        .timestamp-cell { color: #ffaa00; font-weight: bold; font-size: 0.75rem; white-space: nowrap; }
+        .timestamp-cell {
+            color: #ffaa00;
+            font-weight: bold;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
         .timestamp-cell.blue { color: #00d4ff; }
-        .pid-value { color: #00ff41; font-weight: bold; font-size: 0.8rem; white-space: nowrap; }
+        .pid-value {
+            color: #00ff41;
+            font-weight: bold;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
         .pid-value.dead { color: #ff4444; }
 
-        /* === Badge TANPA background kotak === */
+        /* === Badge tanpa kotak === */
         .badge {
             display: inline;
             font-size: 0.7rem;
@@ -139,19 +136,17 @@
         .badge.stale  { color: #ffaa00; }
         .badge.new    { color: #00d4ff; animation: pulse 0.6s ease; }
 
-        /* === Countdown TANPA background kotak === */
+        /* === Countdown tanpa kotak === */
         .countdown-cell {
             text-align: center;
             vertical-align: middle;
         }
-
         .countdown-wrap {
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 4px;
         }
-
         .countdown-value {
             display: inline-block;
             min-width: 28px;
@@ -180,7 +175,6 @@
             overflow: hidden;
             position: relative;
         }
-
         .countdown-bar-fill {
             height: 100%;
             width: 100%;
@@ -188,7 +182,6 @@
             border-radius: 2px;
             transition: width 0.3s linear, background 0.3s;
         }
-
         .countdown-bar-fill.warn   { background: #ffaa00; }
         .countdown-bar-fill.danger { background: #ff4444; }
 
@@ -200,8 +193,9 @@
             th, td { padding: 8px 10px; font-size: 0.7rem; }
             .url-cell, .raw-cell { font-size: 0.65rem; }
             .summary-value { font-size: 1.2rem; }
+            /* Di mobile, table-layout auto biar tetap readable */
             table { table-layout: auto; }
-            th:nth-child(n), td:nth-child(n) { width: auto; }
+            colgroup { display: none; }
         }
     </style>
 </head>
@@ -231,6 +225,19 @@
 
         <div class="data-table">
             <table>
+                <colgroup>
+                    <col style="width: 6%;">   <!-- Status -->
+                    <col style="width: 16%;">  <!-- URL Target -->
+                    <col style="width: 13%;">  <!-- Raw Data -->
+                    <col style="width: 11%;">  <!-- Last Modified -->
+                    <col style="width: 7%;">   <!-- Guardian -->
+                    <col style="width: 9%;">   <!-- Master Daemon -->
+                    <col style="width: 7%;">   <!-- Runner -->
+                    <col style="width: 7%;">   <!-- Watchdog -->
+                    <col style="width: 9%;">   <!-- Reason -->
+                    <col style="width: 11%;">  <!-- Last Check -->
+                    <col style="width: 8%;">   <!-- Next Refresh -->
+                </colgroup>
                 <thead>
                     <tr>
                         <th>Status</th>
@@ -262,7 +269,7 @@
     </div>
 
     <script>
-        const AUTO_REFRESH = 10; // detik
+        const AUTO_REFRESH = 10;
         let currentFilter = 'all';
         let knownUrls = new Set();
 
@@ -320,7 +327,6 @@
             const st = targetState.get(url);
             const newBadge = isNew ? `<br><span class="badge new">NEW</span>` : '';
 
-            // Placeholder — belum pernah fetch
             if (!st || !st.data) {
                 return `
                 <tr class="target-row" data-status="dead" data-url="${esc(url)}">
@@ -392,7 +398,7 @@
             </tr>`;
         }
 
-        // ---------- Render SEMUA rows ----------
+        // ---------- Render SEMUA ----------
         function renderAllRows() {
             const tbody = document.getElementById('tbody');
             const urls = [...targetState.keys()];
@@ -415,7 +421,6 @@
             document.querySelectorAll('.target-row').forEach(r => {
                 if (r.getAttribute('data-url') === url) tr = r;
             });
-
             if (!tr) {
                 renderAllRows();
                 return;
@@ -428,9 +433,8 @@
         function appendNewRow(url) {
             const tbody = document.getElementById('tbody');
             const placeholder = tbody.querySelector('tr td[colspan="11"]');
-            if (placeholder) {
-                tbody.innerHTML = '';
-            }
+            if (placeholder) tbody.innerHTML = '';
+
             const wrapper = document.createElement('tbody');
             wrapper.innerHTML = renderRow(url, true);
             const newTr = wrapper.querySelector('tr');
